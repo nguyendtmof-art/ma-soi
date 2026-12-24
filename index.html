@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Ma Sói đêm trăng</title>
-<meta name="claude:search" content="Game Ma Sói (Werewolf, Mafia) tiếng Việt cho 5 đến 20 người chơi cùng nhau. Quản trò tạo phòng, mọi người nhập mã và số ghế trên điện thoại của mình để xem vai bí mật, hoặc chuyền tay một máy. Trang dẫn lời từng đêm, tính người chết, đếm phiếu treo cổ và báo phe thắng. Giao diện làng đêm trăng đỏ.">
+<meta name="claude:search" content="Game Ma Sói (Werewolf, Mafia) tiếng Việt cho 5 đến 20 người chơi cùng nhau. Quản trò tạo phòng, mọi người mở link hoặc nhập mã, chọn số ghế để xem vai bí mật và ở nguyên phòng qua nhiều ván, hoặc chuyền tay một máy. Trang dẫn lời từng đêm, tính người chết, đếm phiếu treo cổ và báo phe thắng. Giao diện làng đêm trăng đỏ.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
 <style>
@@ -46,7 +46,7 @@ main>*{margin:0}.soft{color:var(--soft)}
 .step{display:flex;align-items:center;gap:6px}.step button{width:46px;padding:0;font-size:22px}.step b{width:34px;text-align:center;font-size:22px}
 .tog[aria-pressed=true],.pick[aria-pressed=true]{background:var(--hot);color:var(--on);border-color:var(--hot)}
 .code{font:800 clamp(44px,15vw,72px)/1 "Be Vietnam Pro",sans-serif;letter-spacing:.06em;text-align:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:20px 8px}
-.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.names label{display:flex;align-items:center;gap:8px;font-weight:700}.names label b{width:24px;text-align:right}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.names div{display:flex;gap:6px}.names button{flex:none;width:48px;padding:0}
 .say{font-size:20px;line-height:1.45;font-weight:600;border-radius:14px;background:var(--card);padding:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .pick{padding:8px 6px;line-height:1.25;overflow-wrap:anywhere}.pick b{display:block;font-size:20px}
@@ -79,16 +79,18 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify({S,H}))}catch(e){}};
 /* Mã phòng chứa sẵn cấu hình và hạt giống, nên không cần máy chủ */
 const sum=x=>((x*2654435761)>>>0)%31;
 const mk=(seed,n,w,f)=>{let c=((seed*16+n-5)*8+w)*16+SP.reduce((a,r,i)=>a+(f[r]?1<<i:0),0),x=c*32+sum(c),s='';for(let i=0;i<6;i++){s=A[x%32]+s;x=Math.floor(x/32)}return s};
-const rd=code=>{let x=0;if(code.length!==6)return;for(const c of code){const i=A.indexOf(c);if(i<0)return;x=x*32+i}
+const rd=(code,ro=1)=>{let x=0;if(code.length!==6)return;for(const c of code){const i=A.indexOf(c);if(i<0)return;x=x*32+i}
  const c=Math.floor(x/32);if(sum(c)!==x%32)return;
  const b=c%16,w=(c>>4)%8,n=(c>>7)%16+5,f={};SP.forEach((r,i)=>f[r]=b>>i&1);
  const sp=SP.filter(r=>f[r]);if(w<1||w+sp.length>n)return;
  let r=[...Array(w).fill('wolf'),...sp];while(r.length<n)r.push('folk');
- let a=c*7919>>>0;const rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ let a=(c*7919+(ro-1)*104729)>>>0;const rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  for(let i=0;i<8;i++)rnd();
  for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return{n,w,f,roles:r}};
 const maxW=()=>Math.max(1,Math.min(5,Math.floor((S.n-1)/2),S.n-SP.filter(r=>S.f[r]).length));
 const nm=i=>(S.names[i]||'').trim()||'Ghế '+(i+1);
+const here=()=>S.roles.filter((r,i)=>S.on?.[i]).length;
+const link=()=>/github\.io$/.test(location.hostname)?location.origin+location.pathname+'#'+S.code+'-'+S.ro:'';
 const live=()=>S.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
 const steps=()=>['guard','wolf','seer','witch'].filter(r=>S.roles.includes(r));
 const has=r=>S.roles.some((x,i)=>x===r&&S.alive[i]);
@@ -99,52 +101,57 @@ const tools=()=>`<details id="dl"><summary>Bảng vai (chỉ quản trò xem)</s
 const rules=`<details><summary>Luật chơi nhanh</summary><ul><li>Cần 5 đến 20 người chơi, thêm 1 quản trò.</li><li>Đêm: mọi người nhắm mắt. Quản trò gọi từng vai dậy, người đó chỉ tay chọn mục tiêu.</li><li>Ngày: quản trò báo ai chết, cả làng tranh luận rồi bỏ phiếu treo một người.</li><li>Phe dân thắng khi hết Sói. Phe Sói thắng khi số Sói bằng hoặc hơn số người còn lại.</li><li>Người chết giữ im lặng đến hết ván.</li></ul></details>
 <details><summary>Các vai</summary><div class="cast">${Object.values(R).map(r=>`<div>${r.i}<span><b>${r.n}</b><br>${r.d}</span></div>`).join('')}</div></details>`;
 const V={
-home:()=>`<h1>Ma Sói</h1><p>Một người làm quản trò tạo phòng. Cả nhóm mở cùng link này, nhập mã và nhận vai bí mật.</p>
+home:()=>`<h1>Ma Sói</h1><p>Một người làm quản trò tạo phòng. Cả nhóm vào bằng mã, chọn ghế, nhận vai bí mật và chơi nhiều ván trong cùng một phòng.</p>
 <button class="go" data-a="setup">Tạo phòng, làm quản trò</button><button data-a="join">Vào phòng bằng mã</button>${rules}`,
 setup:()=>{const st=(k,t,sub)=>`<div class="set"><span>${t}<small>${sub}</small></span><div class="step"><button data-a="dec" data-k="${k}" aria-label="Bớt ${t}">−</button><b>${S[k]}</b><button data-a="inc" data-k="${k}" aria-label="Thêm ${t}">+</button></div></div>`,sp=SP.filter(r=>S.f[r]).length;
 return`<h2>Lập làng</h2><div>${st('n','Người chơi','Không tính quản trò')}${st('w','Ma Sói','Gợi ý: '+Math.min(maxW(),S.n<8?1:S.n<12?2:S.n<16?3:4)+' Sói cho '+S.n+' người')}${st('min','Phút tranh luận','Mỗi ngày')}</div>
-<p><b>Vai đặc biệt</b></p><div class="row">${SP.map(r=>`<button class="tog" id="f${r}" data-a="tog" data-k="${r}" aria-pressed="${!!S.f[r]}">${R[r].n}</button>`).join('')}</div>
-<p class="soft">Còn lại ${S.n-S.w-sp} Dân Làng.</p><button class="go" data-a="create">Tạo mã phòng</button><button data-a="home">Quay lại</button>`},
-lobby:()=>`<h2>Phòng đã mở</h2><div class="code" aria-label="Mã phòng">${S.code}</div><button data-a="copy">Chép mã phòng</button>
-<ul><li>Mọi người mở link game, bấm “Vào phòng bằng mã”.</li><li>Mỗi người chọn một số ghế từ 1 đến ${S.n}, không trùng nhau.</li><li>Quản trò ghi tên theo số ghế để dễ gọi.</li></ul>
-<div class="names">${S.roles.map((r,i)=>`<label><b>${i+1}</b><input id="nm${i}" data-nm="${i}" maxlength="16" autocomplete="off" placeholder="Tên" aria-label="Tên ghế ${i+1}" value="${esc(S.names[i]||'')}"></label>`).join('')}</div>
-<button class="go" data-a="begin">Mọi người đã xem vai, vào đêm 1</button><button data-a="pass">Chỉ có một điện thoại? Chuyền tay xem vai</button><button data-a="setup">Sửa cài đặt, tạo mã mới</button>`,
+<p><b>Ván nào cũng có đủ</b></p><ul><li>${S.w} Ma Sói</li>${SP.map(r=>`<li>1 ${R[r].n}</li>`).join('')}<li>${S.n-S.w-sp} Dân Làng</li></ul><button class="go" data-a="create">Tạo mã phòng</button><button data-a="home">Quay lại</button>`},
+lobby:()=>`<h2>${S.ro>1?'Ván '+S.ro+', phòng cũ':'Phòng đã mở'}</h2><div class="code" aria-label="Mã phòng">${S.code}</div>
+${S.ro>1?`<p class="say">Đọc cho cả nhóm: “Bấm Ván tiếp theo. Màn hình phải hiện Ván ${S.ro}.”</p>`:`<ul><li>Gửi ${link()?'link':'mã'} phòng cho cả nhóm.</li><li>Mỗi người chọn một số ghế từ 1 đến ${S.n}, không trùng nhau.</li><li>Các ván sau ở nguyên phòng này, không phải nhập lại.</li></ul>`}
+<button data-a="copy">${link()?'Chép link phòng':'Chép mã phòng'}</button>
+<p><b>Điểm danh ${here()}/${S.n} ghế.</b> Gọi từng số, đúng một người trả lời thì chạm vào số đó.</p>
+<div class="names">${S.roles.map((r,i)=>`<div><button class="tog" id="on${i}" data-a="on" data-i="${i}" aria-pressed="${!!S.on?.[i]}" aria-label="Có mặt ghế ${i+1}">${i+1}</button><input id="nm${i}" data-nm="${i}" maxlength="16" autocomplete="off" placeholder="Tên" aria-label="Tên ghế ${i+1}" value="${esc(S.names[i]||'')}"></div>`).join('')}</div>
+<button class="go" data-a="begin" ${here()<S.n?'disabled':''}>${here()<S.n?'Còn '+(S.n-here())+' ghế chưa điểm danh':'Mọi người đã xem vai, vào đêm 1'}</button><button data-a="pass">Chỉ có một điện thoại? Chuyền tay xem vai</button><button data-a="setup">Đổi số người hoặc số Sói (ra mã mới)</button>`,
 pass:()=>`<h2>Đưa máy cho ${esc(nm(S.pi))}</h2><p class="soft">Người ${S.pi+1} trên ${S.n}. Những người khác không nhìn.</p>
 ${S.open?`<div class="role">${card(S.roles[S.pi])}</div><button class="go" data-a="passnext">Đã nhớ, che lại</button>`:`<button class="role shut" data-a="open"><span class="big" style="font-size:36px">Chạm để xem vai</span></button>`}<button data-a="lobby">Về phòng chờ</button>`,
-join:()=>`<h2>Vào phòng</h2><label>Mã phòng quản trò đọc<input id="jc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6 ký tự" value="${esc(S.jc||'')}"></label><label>Số ghế của bạn<input id="js" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Ví dụ 3" value="${esc(S.js||'')}"></label><p class="err" role="alert">${msg}</p><button class="go" data-a="enter">Nhận vai</button><button data-a="home">Quay lại</button>`,
-me:()=>{const g=rd(S.me.code),r=g.roles[S.me.seat];return`<h2>Ghế ${S.me.seat+1}</h2><p class="soft">Phòng ${S.me.code}, ${g.n} người chơi, ${g.w} Ma Sói</p>
+join:()=>{const g=rd(S.jc||'');return g?`<h2>Chọn ghế của bạn</h2><p>Phòng <b>${S.jc}</b>, ${g.n} người chơi. Mỗi người một số, không trùng nhau.</p><div class="grid">${g.roles.map((r,i)=>`<button class="pick" id="s${i}" data-a="seat" data-i="${i}" aria-pressed="${S.me?.seat===i}"><b>${i+1}</b>Ghế</button>`).join('')}</div><button data-a="other">Nhập mã phòng khác</button>`:`<h2>Vào phòng</h2><label>Mã phòng quản trò đọc<input id="jc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6 ký tự" value="${esc(S.jc||'')}"></label><p class="err" role="alert">${msg}</p><button class="go" data-a="enter">Tiếp tục</button><button data-a="home">Quay lại</button>`},
+me:()=>{const ro=S.me.ro||1,g=rd(S.me.code,ro),r=g.roles[S.me.seat];return`<h2>Ván ${ro}, ghế ${S.me.seat+1}</h2><p class="soft">Phòng ${S.me.code}, ${g.n} người chơi, ${g.w} Ma Sói</p>
 <button class="role ${S.open?'':'shut'}" data-a="flip">${S.open?card(r):'<span class="big" style="font-size:36px">Chạm để xem vai</span><span>Che màn hình trước đã. Chạm lần nữa để giấu.</span>'}</button>
-<p>Đặt máy xuống, nghe quản trò gọi vai và làm theo.</p><button data-a="leave">Sang ván mới, nhập mã khác</button>${rules}`},
+<p>Số ván phải giống máy quản trò. Khi quản trò báo ván mới, bấm nút dưới đây một lần.</p><button class="go" data-a="nextro">Ván tiếp theo</button><div class="row"><button data-a="prevro" ${ro<2?'disabled':''}>Lùi về ván ${Math.max(1,ro-1)}</button><button data-a="reseat">Đổi ghế</button></div><button data-a="leave">Rời phòng</button>${rules}`},
 night:()=>{const r=steps()[S.step],ok=has(r),last=S.step===steps().length-1;let b='';
 const say={guard:'Bảo Vệ thức dậy. Đêm nay bạn muốn bảo vệ ai? … Bảo Vệ nhắm mắt lại.',wolf:'Ma Sói thức dậy, nhận mặt nhau và chọn một người để cắn. … Ma Sói nhắm mắt lại.',seer:'Tiên Tri thức dậy. Bạn muốn soi ai? … Tiên Tri nhắm mắt lại.',witch:'Phù Thủy thức dậy. Người này bị cắn, bạn có cứu không? Bạn có muốn dùng bình độc không? … Phù Thủy nhắm mắt lại.'}[r];
 if(!ok)b='<p>Vai này đã chết. Vẫn đọc to, chờ vài giây rồi sang bước sau để không lộ.</p>';
 else if(r==='guard')b=picks('ng',S.ng,[S.lg]);
-else if(r==='wolf')b=picks('nw',S.nw);
+else if(r==='wolf')b=picks('nw',S.nw,live().filter(i=>S.roles[i]==='wolf'));
 else if(r==='seer')b=picks('ns',S.ns)+(S.ns==null?'':`<p class="say">${esc(nm(S.ns))}: ${S.roles[S.ns]==='wolf'?'LÀ Ma Sói. Gật đầu.':'không phải Ma Sói. Lắc đầu.'}</p>`);
 else b=`<p>${S.nw==null?'Đêm nay Sói không cắn ai.':S.uh?'Bình cứu đã dùng, không chỉ người bị cắn cho Phù Thủy.':'Chỉ vào <b>'+esc(nm(S.nw))+'</b>, người bị Sói cắn.'}</p><button class="tog" data-a="heal" aria-pressed="${!!S.sv}" ${S.uh||S.nw==null?'disabled':''}>${S.uh?'Bình cứu đã dùng':'Dùng bình cứu'}</button><p><b>${S.up?'Bình độc đã dùng':'Bình độc: chọn người, hoặc bỏ qua'}</b></p>${S.up?'':picks('np',S.np)}`;
 return`<h2>Đêm ${S.day}: ${R[r].n}</h2>${S.step?'':'<p>Đọc trước: “Trời tối, cả làng nhắm mắt.”</p>'}<p class="say">“${say}”</p>${b}<button class="go" data-a="next">${last?'Trời sáng':'Bước tiếp'}</button>${tools()}`},
 dead:()=>{const d=S.dead,h=S.hq;return`<h2>${S.from==='night'?'Sáng ngày '+S.day:'Kết quả bỏ phiếu'}</h2><p class="say">${d.length?`“${d.map(i=>esc(nm(i))).join(' và ')} ${S.from==='night'?'đã chết':'đã bị loại'}.”`:S.from==='night'?'“Đêm qua bình yên, không ai chết.”':'“Hôm nay không ai bị treo.”'}</p>${d.length?`<p class="soft">Vai thật: ${d.map(i=>esc(nm(i))+' là '+R[S.roles[i]].n).join(', ')}. Có công bố hay không tùy luật nhóm.</p>`:''}
 ${h?`<p><b>Thợ Săn đã chết. Hỏi Thợ Săn muốn bắn ai:</b></p>${picks('shoot',null)}<button data-a="noshoot">Không bắn ai</button>`:`<button class="go" data-a="after">${win()?'Xem kết quả':S.from==='night'?'Bắt đầu tranh luận':'Vào đêm '+(S.day+1)}</button>`}${tools()}`},
-day:()=>{const l=live(),mx=Math.max(0,...l.map(i=>S.votes[i]||0)),top=l.filter(i=>mx&&S.votes[i]===mx);return`<h2>Ngày ${S.day}: tìm Sói</h2><div id="t" role="timer"></div><div class="row"><button data-a="tm" id="tm"></button><button data-a="t1">Thêm 1 phút</button></div><p><b>Đếm phiếu treo</b>, còn ${l.length} người sống</p>
+day:()=>{const l=live(),mx=Math.max(0,...l.map(i=>S.votes[i]||0)),top=l.filter(i=>mx&&S.votes[i]===mx);return`<h2>Ngày ${S.day}: tìm Sói</h2><div id="t" role="timer"></div><div class="row"><button data-a="tm" id="tm"></button><button data-a="t1">Thêm 1 phút</button></div><p><b>Đếm phiếu treo</b>, đã đếm ${l.reduce((a,i)=>a+(S.votes[i]||0),0)}/${l.length} phiếu</p>
 <div>${l.map(i=>`<div class="vote"><span>${i+1}. ${esc(nm(i))}</span><div class="step"><button data-a="v-" data-i="${i}" aria-label="Bớt phiếu ${esc(nm(i))}">−</button><b>${S.votes[i]||0}</b><button data-a="v+" data-i="${i}" aria-label="Thêm phiếu ${esc(nm(i))}">+</button></div></div>`).join('')}</div>
 <button class="go" data-a="hang">${top.length===1?'Treo '+esc(nm(top[0])):top.length?'Hòa phiếu, không treo ai':'Không treo ai'}</button>${tools()}`},
-over:()=>`<h2>${win()==='wolf'?'Bầy Sói chiếm làng':'Dân làng đã sạch bóng Sói'}</h2><div class="role">${R[win()].i}<span class="big" style="font-size:40px">Phe ${win()==='wolf'?'Sói':'Dân'} thắng</span></div><ul>${S.roles.map((r,i)=>`<li>${i+1}. ${esc(nm(i))}: <b>${R[r].n}</b>, ${S.alive[i]?'sống sót':'đã chết'}</li>`).join('')}</ul><button class="go" data-a="again">Ván mới, giữ nguyên nhóm</button><button data-a="setup">Đổi số người và vai</button><button data-a="undo">Hoàn tác</button>`};
+over:()=>`<h2>${win()==='wolf'?'Bầy Sói chiếm làng':'Dân làng đã sạch bóng Sói'}</h2><div class="role">${R[win()].i}<span class="big" style="font-size:40px">Phe ${win()==='wolf'?'Sói':'Dân'} thắng</span></div><ul>${S.roles.map((r,i)=>`<li>${i+1}. ${esc(nm(i))}: <b>${R[r].n}</b>, ${S.alive[i]?'sống sót':'đã chết'}</li>`).join('')}</ul><button class="go" data-a="again">Ván mới, giữ nguyên phòng</button><button data-a="setup">Đổi số người và số Sói</button><button data-a="undo">Hoàn tác</button>`};
 const tick=()=>{const e=$('#t');if(!e)return;e.textContent=T.left?Math.floor(T.left/60)+':'+String(T.left%60).padStart(2,'0'):'Hết giờ';$('#tm').textContent=T.run?'Tạm dừng':'Chạy giờ';$('#tm').disabled=!T.left};
 let lastV='';
-const draw=()=>{const k=[S.v,S.step,S.day,S.pi].join(),open=$('#dl')?.open&&k===lastV,id=document.activeElement?.id;document.documentElement.classList.toggle('day',S.v==='day'||S.v==='dead'||(S.v==='over'&&win()==='folk'));document.body.className=S.v==='home'?'':'play';
+const draw=()=>{const k=[S.v,S.step,S.day,S.pi,S.ro,S.me?.ro,!!rd(S.jc||'')].join(),open=$('#dl')?.open&&k===lastV,id=document.activeElement?.id;document.documentElement.classList.toggle('day',S.v==='day'||S.v==='dead'||(S.v==='over'&&win()==='folk'));document.body.className=S.v==='home'?'':'play';
  $('#m').innerHTML=V[S.v]();if(open)$('#dl').open=true;tick();if(k!==lastV)scrollTo(0,0);else if(id)document.getElementById(id)?.focus({preventScroll:true});lastV=k;save()};
 const kill=i=>{S.alive[i]=0;S.dead.push(i);if(S.roles[i]==='hunter')S.hq=1};
 const night=()=>{Object.assign(S,{v:'night',step:0,day:S.day+1,lg:S.ng,ng:null,nw:null,ns:null,sv:0,np:null})};
-const newRoom=()=>{const seed=crypto.getRandomValues(new Uint16Array(1))[0]%16384;S.code=mk(seed,S.n,S.w,S.f);S.roles=rd(S.code).roles;S.alive=S.roles.map(()=>1);Object.assign(S,{v:'lobby',day:0,ng:null,lg:null,uh:0,up:0,dead:[],hq:0,votes:{}});H=[]};
+const newRoom=()=>{SP.forEach(r=>S.f[r]=1);clamp();const seed=crypto.getRandomValues(new Uint16Array(1))[0]%16384;S.code=mk(seed,S.n,S.w,S.f);S.ro=1;S.on={};deal()};
+const deal=()=>{const g=rd(S.code,S.ro);S.n=g.n;S.w=g.w;S.f=g.f;S.roles=g.roles;S.alive=S.roles.map(()=>1);Object.assign(S,{v:'lobby',day:0,ng:null,lg:null,uh:0,up:0,dead:[],hq:0,votes:{}});H=[]};
 const clamp=()=>{S.n=Math.max(5,Math.min(20,S.n));S.w=Math.max(1,Math.min(maxW(),S.w));S.min=Math.max(1,Math.min(10,S.min))};
 const G='ng nw ns np heal next shoot noshoot after v+ v- hang begin'.split(' ');
-const D={home:()=>S.v='home',setup:()=>S.v='setup',lobby:()=>S.v='lobby',
+const D={home:()=>S.v='home',setup:()=>{SP.forEach(r=>S.f[r]=1);clamp();S.v='setup'},lobby:()=>S.v='lobby',
 join:()=>{msg='';S.v=S.me?'me':'join';S.open=0},
-inc:b=>{S[b.k]++;clamp()},dec:b=>{S[b.k]--;clamp()},tog:b=>{S.f[b.k]=S.f[b.k]?0:1;clamp()},
-create:newRoom,again:newRoom,pass:()=>Object.assign(S,{v:'pass',pi:0,open:0}),open:()=>S.open=1,
-passnext:()=>{S.open=0;if(++S.pi>=S.n)S.v='lobby'},
-enter:()=>{S.jc=$('#jc').value.trim().toUpperCase();S.js=$('#js').value.trim();const g=rd(S.jc),s=+S.js;msg=!g?'Mã phòng chưa đúng. Kiểm tra lại từng ký tự với quản trò.':!(Number.isInteger(s)&&s>=1&&s<=g.n)?'Số ghế phải từ 1 đến '+g.n+'.':'';if(!msg){S.me={code:S.jc,seat:s-1};S.jc=S.js='';S.v='me';S.open=0}},
-flip:()=>S.open=S.open?0:1,leave:()=>{S.me=null;S.open=0;S.v='join';msg=''},
+inc:b=>{S[b.k]++;clamp()},dec:b=>{S[b.k]--;clamp()},
+create:newRoom,again:()=>{S.ro=(S.ro||1)+1;deal()},on:b=>{S.on=S.on||{};S.on[b.i]=S.on[b.i]?0:1},pass:()=>Object.assign(S,{v:'pass',pi:0,open:0}),open:()=>S.open=1,
+passnext:()=>{S.open=0;if(++S.pi>=S.n){S.v='lobby';S.on={};S.roles.forEach((r,i)=>S.on[i]=1)}},
+enter:()=>{S.jc=$('#jc').value.trim().toUpperCase();S.jr=1;msg=rd(S.jc)?'':'Mã phòng chưa đúng. Kiểm tra lại từng ký tự với quản trò.'},
+seat:b=>{S.me={code:S.jc,seat:+b.i,ro:S.jr||1};S.v='me';S.open=0},other:()=>{S.jc='';msg=''},
+reseat:()=>{S.jc=S.me.code;S.jr=S.me.ro;S.open=0;S.v='join'},
+nextro:()=>{S.me.ro=(S.me.ro||1)+1;S.open=0},prevro:()=>{S.me.ro=Math.max(1,S.me.ro-1);S.open=0},
+flip:()=>S.open=S.open?0:1,leave:()=>{S.me=null;S.jc='';S.open=0;S.v='home';msg=''},
 begin:()=>{S.day=0;night()},
 ng:b=>S.ng=S.ng===+b.i?null:+b.i,nw:b=>{S.nw=S.nw===+b.i?null:+b.i;S.sv=0},ns:b=>S.ns=+b.i,np:b=>S.np=S.np===+b.i?null:+b.i,heal:()=>S.sv=S.sv?0:1,
 next:()=>{if(S.step<steps().length-1){S.step++;return}S.dead=[];S.hq=0;if(S.sv)S.uh=1;if(S.np!=null)S.up=1;const d=new Set;if(S.nw!=null&&S.nw!==S.ng&&!S.sv)d.add(S.nw);if(S.np!=null)d.add(S.np);[...d].sort((a,b)=>a-b).forEach(kill);S.from='night';S.v='dead'},
@@ -154,15 +161,15 @@ after:()=>{if(win())S.v='over';else if(S.from==='night'){S.v='day';S.votes={};T=
 hang:()=>{const l=live(),mx=Math.max(...l.map(i=>S.votes[i]||0)),top=l.filter(i=>mx&&S.votes[i]===mx);S.dead=[];S.hq=0;if(top.length===1)kill(top[0]);S.from='day';S.v='dead';T.run=0},
 undo:()=>{if(H.length)S=JSON.parse(H.pop())}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
- if(a==='copy'){navigator.clipboard.writeText('Mã phòng Ma Sói: '+S.code).then(()=>b.textContent='Đã chép',()=>b.textContent='Không chép được, đọc mã cho mọi người');return}
+ if(a==='copy'){navigator.clipboard.writeText(link()?'Vào phòng Ma Sói '+S.code+': '+link():'Mã phòng Ma Sói: '+S.code).then(()=>b.textContent='Đã chép',()=>b.textContent='Không chép được, đọc mã cho mọi người');return}
  if(a==='quit'){if(b.dataset.y){S.v='home';H=[];T.run=0;draw()}else{b.dataset.y=1;b.textContent='Chạm lần nữa để bỏ'}return}
  if(a==='tm'||a==='t1'){if(a==='tm')T.run=!T.run;else T.left+=60;tick();return}
  if(G.includes(a)){H.push(JSON.stringify(S));if(H.length>60)H.shift()}
  D[a](b.dataset);draw()});
-document.addEventListener('input',e=>{const i=e.target.dataset?.nm;if(i!=null){S.names[i]=e.target.value;save()}else if(e.target.id==='jc')S.jc=e.target.value;else if(e.target.id==='js')S.js=e.target.value});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='jc'||e.target.id==='js'))$('[data-a=enter]').click()});
+document.addEventListener('input',e=>{const i=e.target.dataset?.nm;if(i!=null){S.names[i]=e.target.value;save()}else if(e.target.id==='jc')S.jc=e.target.value;});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jc')$('[data-a=enter]').click()});
 iv=setInterval(()=>{if(T.run&&T.left){T.left--;if(!T.left)T.run=0;tick()}},1000);
-const start=d=>{const x=d?.S?d:read(K);if(x?.S?.v&&V[x.S.v]){S={...fresh(),...x.S,open:0};H=x.H||[]}if(d?.T)T=d.T;else T.left=S.min*60;try{draw()}catch(e){S=fresh();H=[];draw()}};
+const start=d=>{const x=d?.S?d:read(K);if(x?.S?.v&&V[x.S.v]){S={...fresh(),...x.S,open:0};H=x.H||[]}const hv=()=>{const [c,q]=location.hash.slice(1).toUpperCase().split('-');if(!rd(c))return;const q1=Math.max(1,Math.min(999,parseInt(q)||1)),host=!['home','join','me'].includes(S.v);if(host&&S.code===c)return;msg='';S.open=0;if(S.me?.code===c){S.me.ro=Math.max(S.me.ro||1,q1);S.v='me'}else{S.jc=c;S.jr=q1;S.v='join'}};hv();addEventListener('hashchange',()=>{hv();draw()});if(d?.T)T=d.T;else T.left=S.min*60;try{draw()}catch(e){S=fresh();H=[];draw()}};
 window.claude?.hot?.snapshot(()=>({S,H,T}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }</script></body></html>
