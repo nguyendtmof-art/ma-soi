@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Ma Sói đêm trăng</title>
+<meta name="claude:search" content="Game Ma Sói (Werewolf, Mafia) tiếng Việt cho 5 đến 20 người chơi cùng nhau. Quản trò tạo phòng, mọi người nhập mã và số ghế trên điện thoại của mình để xem vai bí mật, hoặc chuyền tay một máy. Trang dẫn lời từng đêm, tính người chết, đếm phiếu treo cổ và báo phe thắng. Giao diện làng đêm trăng đỏ.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+<style>
+/* Một bảng màu đêm cho cả hai theme; ban ngày đổi sang nắng sớm */
+:root{color-scheme:dark;--bg:#2a0810;--ink:#ffeedd;--soft:#e9b9a8;--card:#451019;--line:#8a3a3c;--hot:#ff6a3d;--on:#2a0810}
+:root.day{color-scheme:light;--bg:#ffd9a0;--ink:#35120c;--soft:#74382a;--card:#ffeccb;--line:#c98654;--hot:#a81f1f;--on:#fff4e2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Grenze Gotisch","Be Vietnam Pro",serif;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:clamp(44px,12vw,68px)}h2{font-size:36px}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:10px 16px;font-weight:600;cursor:pointer}
+button.go{background:var(--hot);color:var(--on);border-color:var(--hot);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+input{width:100%;min-height:48px;font-size:16px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:8px 12px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+main{max-width:640px;margin:auto;padding:24px 16px 56px;display:grid;gap:18px}
+main>*{margin:0}.soft{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#sky{display:block;width:100%;height:clamp(230px,44vh,380px)}
+.play #sky{height:130px}
+#sky .d{display:none}.day #sky .d{display:block}.day #sky .n{display:none}
+</style>
+<svg id="sky" viewBox="0 0 800 380" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Sói hú trên đồi trước trăng tròn, bên dưới là ngôi làng">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5b0f1d"/><stop offset="1" stop-color="#d8452f"/></linearGradient>
+<linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffb35c"/><stop offset="1" stop-color="#ffe9b8"/></linearGradient></defs>
+<g class="n"><path fill="url(#g1)" d="M0 0h800v380H0z"/><circle cx="430" cy="165" r="122" fill="#ffe3c2"/><g fill="#f3c49c"><circle cx="385" cy="120" r="20"/><circle cx="475" cy="215" r="27"/><circle cx="480" cy="110" r="11"/><circle cx="372" cy="196" r="13"/></g></g>
+<g class="d"><path fill="url(#g2)" d="M0 0h800v380H0z"/><circle cx="430" cy="215" r="95" fill="#fff6d8"/></g>
+<path d="M0 260Q120 190 250 250T520 235T800 215V380H0z" fill="#8f2430" opacity=".75"/>
+<path d="M250 380Q330 268 420 262Q520 258 610 380z" fill="#4a0d18"/>
+<path fill="#1d050b" d="M392 268c-4-30 2-58 22-80 8-10 13-20 14-32l-7-17 14 8 25-30 5 5-13 25 3 6-12 11c1 16-1 30-6 43 9 18 11 38 11 61h-11l-8-36-6 36h-12l1-26c-8 8-9 16-7 26zM394 262c-20 4-34-4-38-20 12 9 24 8 38-2z"/>
+<path d="M0 330Q200 285 400 325T800 305V380H0z" fill="#2a0810" class="fg"/>
+<g fill="#1d050b"><path d="M60 345v-45l38-34 38 34v45zM150 350v-34l30-26 30 26v34zM600 345v-48l42-36 42 36v48zM700 340v-34l30-25 30 25v34zM108 268h10v24h-10z"/></g>
+<g fill="#ffb35c"><path d="M88 308h18v18H88zM172 322h14v14h-14zM632 306h20v18h-20zM722 312h14v14h-14z"/></g>
+</svg>
+<style>
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 150px}
+.set{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.set>span{flex:1}
+.set small{display:block;color:var(--soft);font-size:14px}
+.step{display:flex;align-items:center;gap:6px}.step button{width:46px;padding:0;font-size:22px}.step b{width:34px;text-align:center;font-size:22px}
+.tog[aria-pressed=true],.pick[aria-pressed=true]{background:var(--hot);color:var(--on);border-color:var(--hot)}
+.code{font:800 clamp(44px,15vw,72px)/1 "Be Vietnam Pro",sans-serif;letter-spacing:.06em;text-align:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:20px 8px}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.names label{display:flex;align-items:center;gap:8px;font-weight:700}.names label b{width:24px;text-align:right}
+.say{font-size:20px;line-height:1.45;font-weight:600;border-radius:14px;background:var(--card);padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.pick{padding:8px 6px;line-height:1.25;overflow-wrap:anywhere}.pick b{display:block;font-size:20px}
+.role{background:#ffeedd;color:#2a0810;border-radius:18px;padding:22px;text-align:center;display:grid;gap:8px;justify-items:center;width:100%;border:0;font-weight:400}
+.role svg{width:150px;height:150px}.role.shut{background:var(--card);color:var(--ink);border:2px dashed var(--line);min-height:300px;align-content:center}
+.vote{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
+#t{font:800 60px/1 "Be Vietnam Pro",sans-serif;font-variant-numeric:tabular-nums;text-align:center}
+details{border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+ul{margin:0;padding-left:20px}li{margin:5px 0}.cast{display:grid;gap:12px}.cast div{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;align-items:center}.cast svg{width:60px;height:60px;background:#ffeedd;border-radius:12px}
+.err{color:var(--hot);font-weight:700}.err:empty{display:none}
+</style>
+<main id="m"><h1>Ma Sói</h1></main>
+<script>{
+const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',K='masoi1',$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const svg=b=>`<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
+const face=(hat,c)=>`<path d="M20 96q2-28 30-28t30 28z" fill="${c}"/><circle cx="50" cy="48" r="22" fill="#f3bd93"/><path d="M50 26a22 22 0 0 1 0 44z" fill="#dc9670"/><circle cx="42" cy="48" r="3"/><circle cx="58" cy="48" r="3"/><path d="M42 58q8 6 16 0" stroke="#2a0810" stroke-width="3" fill="none"/>${hat}`;
+const R={
+wolf:{n:'Ma Sói',d:'Mỗi đêm cùng bầy chọn một người để cắn. Ban ngày giả làm dân.',i:svg('<path d="M18 10l20 18h24l20-18 4 40-14 26-22 16-22-16-14-26z" fill="#5b0f1d"/><path d="M50 28h12l20-18 4 40-14 26-22 16z" fill="#3a0812"/><path d="M36 62l14-8 14 8-4 18-10 6-10-6z" fill="#c9857a"/><path d="M27 44l16 6-12 5zM73 44l-16 6 12 5z" fill="#ffb35c"/><path d="M43 62h14l-7 7z" fill="#1d050b"/><path d="M41 74l4 8 3-7zM59 74l-4 8-3-7z" fill="#fff"/>')},
+seer:{n:'Tiên Tri',d:'Mỗi đêm soi một người để biết người đó có phải Ma Sói không.',i:svg(face('<path d="M26 40q24-40 48 0-24-10-48 0z" fill="#0f6a70"/><circle cx="50" cy="26" r="5" fill="#ffb35c"/>','#0f6a70')+'<circle cx="50" cy="84" r="13" fill="#ffd9a0"/><path d="M41 84q9-9 18 0-9 9-18 0z" fill="#fff"/><circle cx="50" cy="84" r="4"/>')},
+guard:{n:'Bảo Vệ',d:'Mỗi đêm che chở một người khỏi Sói. Không được chọn cùng một người hai đêm liền.',i:svg(face('<path d="M27 44q0-26 23-26t23 26l-10-4H37z" fill="#8d8a92"/><path d="M50 18q23 0 23 26l-10-4H50z" fill="#66636d"/>','#8a3a3c')+'<path d="M32 66h36v14q-4 14-18 19-14-5-18-19z" fill="#d8452f"/><path d="M50 66h18v14q-4 14-18 19z" fill="#a82c22"/>')},
+witch:{n:'Phù Thủy',d:'Có một bình cứu và một bình độc. Mỗi bình chỉ dùng một lần cả ván.',i:svg(face('<path d="M18 38h64l-16-8L56 4 34 30z" fill="#3b1a40"/><path d="M34 30l32 0 2 5H31z" fill="#d8452f"/>','#3b1a40')+'<path d="M62 70h12v8l8 14q0 5-6 5H60q-6 0-5-5l7-14z" fill="#ffb35c"/>')},
+hunter:{n:'Thợ Săn',d:'Khi chết, bạn được bắn thêm một người theo mình.',i:svg(face('<path d="M22 38h56l-8-6q-2-18-20-18t-20 18z" fill="#6b3a1e"/><path d="M64 18l14-14-4 18z" fill="#d8452f"/>','#6b3a1e')+'<path d="M20 90l58-26 4 7-56 27z" fill="#1d050b"/>')},
+folk:{n:'Dân Làng',d:'Không có chức năng đêm. Quan sát, suy luận và bỏ phiếu treo đúng Sói.',i:svg(face('<path d="M22 40q28-34 56 0z" fill="#e0a83f"/><path d="M50 23q15 0 28 17H50z" fill="#b97f28"/>','#a5552f'))}};
+const SP=['guard','seer','witch','hunter'];
+const fresh=()=>({v:'home',n:8,w:2,f:{guard:1,seer:1,witch:1,hunter:1},min:3,names:[]});
+let S=fresh(),H=[],T={left:180,run:0},iv,msg='';
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({S,H}))}catch(e){}};
+/* Mã phòng chứa sẵn cấu hình và hạt giống, nên không cần máy chủ */
+const sum=x=>((x*2654435761)>>>0)%31;
+const mk=(seed,n,w,f)=>{let c=((seed*16+n-5)*8+w)*16+SP.reduce((a,r,i)=>a+(f[r]?1<<i:0),0),x=c*32+sum(c),s='';for(let i=0;i<6;i++){s=A[x%32]+s;x=Math.floor(x/32)}return s};
+const rd=code=>{let x=0;if(code.length!==6)return;for(const c of code){const i=A.indexOf(c);if(i<0)return;x=x*32+i}
+ const c=Math.floor(x/32);if(sum(c)!==x%32)return;
+ const b=c%16,w=(c>>4)%8,n=(c>>7)%16+5,f={};SP.forEach((r,i)=>f[r]=b>>i&1);
+ const sp=SP.filter(r=>f[r]);if(w<1||w+sp.length>n)return;
+ let r=[...Array(w).fill('wolf'),...sp];while(r.length<n)r.push('folk');
+ let a=c*7919>>>0;const rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ for(let i=0;i<8;i++)rnd();
+ for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return{n,w,f,roles:r}};
+const maxW=()=>Math.max(1,Math.min(5,Math.floor((S.n-1)/2),S.n-SP.filter(r=>S.f[r]).length));
+const nm=i=>(S.names[i]||'').trim()||'Ghế '+(i+1);
+const live=()=>S.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
+const steps=()=>['guard','wolf','seer','witch'].filter(r=>S.roles.includes(r));
+const has=r=>S.roles.some((x,i)=>x===r&&S.alive[i]);
+const win=()=>{const l=live(),w=l.filter(i=>S.roles[i]==='wolf').length;return!w?'folk':w>=l.length-w?'wolf':''};
+const picks=(act,sel,no=[])=>`<div class="grid">${live().map(i=>`<button class="pick" id="p${act}${i}" data-a="${act}" data-i="${i}" aria-pressed="${sel===i}" ${no.includes(i)?'disabled':''}><b>${i+1}</b>${S.names[i]?esc(S.names[i]):'Ghế '+(i+1)}</button>`).join('')}</div>`;
+const card=r=>`${R[r].i}<span class="big" style="font-size:44px">${R[r].n}</span><span>${R[r].d}</span>`;
+const tools=()=>`<details id="dl"><summary>Bảng vai (chỉ quản trò xem)</summary><ul>${S.roles.map((r,i)=>`<li>${i+1}. ${esc(nm(i))}: <b>${R[r].n}</b>${S.alive[i]?'':' (đã chết)'}</li>`).join('')}</ul></details><div class="row"><button data-a="undo" ${H.length?'':'disabled'}>Hoàn tác</button><button data-a="quit">Bỏ ván này</button></div>`;
+const rules=`<details><summary>Luật chơi nhanh</summary><ul><li>Cần 5 đến 20 người chơi, thêm 1 quản trò.</li><li>Đêm: mọi người nhắm mắt. Quản trò gọi từng vai dậy, người đó chỉ tay chọn mục tiêu.</li><li>Ngày: quản trò báo ai chết, cả làng tranh luận rồi bỏ phiếu treo một người.</li><li>Phe dân thắng khi hết Sói. Phe Sói thắng khi số Sói bằng hoặc hơn số người còn lại.</li><li>Người chết giữ im lặng đến hết ván.</li></ul></details>
+<details><summary>Các vai</summary><div class="cast">${Object.values(R).map(r=>`<div>${r.i}<span><b>${r.n}</b><br>${r.d}</span></div>`).join('')}</div></details>`;
+const V={
+home:()=>`<h1>Ma Sói</h1><p>Một người làm quản trò tạo phòng. Cả nhóm mở cùng link này, nhập mã và nhận vai bí mật.</p>
+<button class="go" data-a="setup">Tạo phòng, làm quản trò</button><button data-a="join">Vào phòng bằng mã</button>${rules}`,
+setup:()=>{const st=(k,t,sub)=>`<div class="set"><span>${t}<small>${sub}</small></span><div class="step"><button data-a="dec" data-k="${k}" aria-label="Bớt ${t}">−</button><b>${S[k]}</b><button data-a="inc" data-k="${k}" aria-label="Thêm ${t}">+</button></div></div>`,sp=SP.filter(r=>S.f[r]).length;
+return`<h2>Lập làng</h2><div>${st('n','Người chơi','Không tính quản trò')}${st('w','Ma Sói','Gợi ý: '+Math.min(maxW(),S.n<8?1:S.n<12?2:S.n<16?3:4)+' Sói cho '+S.n+' người')}${st('min','Phút tranh luận','Mỗi ngày')}</div>
+<p><b>Vai đặc biệt</b></p><div class="row">${SP.map(r=>`<button class="tog" id="f${r}" data-a="tog" data-k="${r}" aria-pressed="${!!S.f[r]}">${R[r].n}</button>`).join('')}</div>
+<p class="soft">Còn lại ${S.n-S.w-sp} Dân Làng.</p><button class="go" data-a="create">Tạo mã phòng</button><button data-a="home">Quay lại</button>`},
+lobby:()=>`<h2>Phòng đã mở</h2><div class="code" aria-label="Mã phòng">${S.code}</div><button data-a="copy">Chép mã phòng</button>
+<ul><li>Mọi người mở link game, bấm “Vào phòng bằng mã”.</li><li>Mỗi người chọn một số ghế từ 1 đến ${S.n}, không trùng nhau.</li><li>Quản trò ghi tên theo số ghế để dễ gọi.</li></ul>
+<div class="names">${S.roles.map((r,i)=>`<label><b>${i+1}</b><input id="nm${i}" data-nm="${i}" maxlength="16" autocomplete="off" placeholder="Tên" aria-label="Tên ghế ${i+1}" value="${esc(S.names[i]||'')}"></label>`).join('')}</div>
+<button class="go" data-a="begin">Mọi người đã xem vai, vào đêm 1</button><button data-a="pass">Chỉ có một điện thoại? Chuyền tay xem vai</button><button data-a="setup">Sửa cài đặt, tạo mã mới</button>`,
+pass:()=>`<h2>Đưa máy cho ${esc(nm(S.pi))}</h2><p class="soft">Người ${S.pi+1} trên ${S.n}. Những người khác không nhìn.</p>
+${S.open?`<div class="role">${card(S.roles[S.pi])}</div><button class="go" data-a="passnext">Đã nhớ, che lại</button>`:`<button class="role shut" data-a="open"><span class="big" style="font-size:36px">Chạm để xem vai</span></button>`}<button data-a="lobby">Về phòng chờ</button>`,
+join:()=>`<h2>Vào phòng</h2><label>Mã phòng quản trò đọc<input id="jc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6 ký tự" value="${esc(S.jc||'')}"></label><label>Số ghế của bạn<input id="js" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Ví dụ 3" value="${esc(S.js||'')}"></label><p class="err" role="alert">${msg}</p><button class="go" data-a="enter">Nhận vai</button><button data-a="home">Quay lại</button>`,
+me:()=>{const g=rd(S.me.code),r=g.roles[S.me.seat];return`<h2>Ghế ${S.me.seat+1}</h2><p class="soft">Phòng ${S.me.code}, ${g.n} người chơi, ${g.w} Ma Sói</p>
+<button class="role ${S.open?'':'shut'}" data-a="flip">${S.open?card(r):'<span class="big" style="font-size:36px">Chạm để xem vai</span><span>Che màn hình trước đã. Chạm lần nữa để giấu.</span>'}</button>
+<p>Đặt máy xuống, nghe quản trò gọi vai và làm theo.</p><button data-a="leave">Sang ván mới, nhập mã khác</button>${rules}`},
+night:()=>{const r=steps()[S.step],ok=has(r),last=S.step===steps().length-1;let b='';
+const say={guard:'Bảo Vệ thức dậy. Đêm nay bạn muốn bảo vệ ai? … Bảo Vệ nhắm mắt lại.',wolf:'Ma Sói thức dậy, nhận mặt nhau và chọn một người để cắn. … Ma Sói nhắm mắt lại.',seer:'Tiên Tri thức dậy. Bạn muốn soi ai? … Tiên Tri nhắm mắt lại.',witch:'Phù Thủy thức dậy. Người này bị cắn, bạn có cứu không? Bạn có muốn dùng bình độc không? … Phù Thủy nhắm mắt lại.'}[r];
+if(!ok)b='<p>Vai này đã chết. Vẫn đọc to, chờ vài giây rồi sang bước sau để không lộ.</p>';
+else if(r==='guard')b=picks('ng',S.ng,[S.lg]);
+else if(r==='wolf')b=picks('nw',S.nw);
+else if(r==='seer')b=picks('ns',S.ns)+(S.ns==null?'':`<p class="say">${esc(nm(S.ns))}: ${S.roles[S.ns]==='wolf'?'LÀ Ma Sói. Gật đầu.':'không phải Ma Sói. Lắc đầu.'}</p>`);
+else b=`<p>${S.nw==null?'Đêm nay Sói không cắn ai.':S.uh?'Bình cứu đã dùng, không chỉ người bị cắn cho Phù Thủy.':'Chỉ vào <b>'+esc(nm(S.nw))+'</b>, người bị Sói cắn.'}</p><button class="tog" data-a="heal" aria-pressed="${!!S.sv}" ${S.uh||S.nw==null?'disabled':''}>${S.uh?'Bình cứu đã dùng':'Dùng bình cứu'}</button><p><b>${S.up?'Bình độc đã dùng':'Bình độc: chọn người, hoặc bỏ qua'}</b></p>${S.up?'':picks('np',S.np)}`;
+return`<h2>Đêm ${S.day}: ${R[r].n}</h2>${S.step?'':'<p>Đọc trước: “Trời tối, cả làng nhắm mắt.”</p>'}<p class="say">“${say}”</p>${b}<button class="go" data-a="next">${last?'Trời sáng':'Bước tiếp'}</button>${tools()}`},
+dead:()=>{const d=S.dead,h=S.hq;return`<h2>${S.from==='night'?'Sáng ngày '+S.day:'Kết quả bỏ phiếu'}</h2><p class="say">${d.length?`“${d.map(i=>esc(nm(i))).join(' và ')} ${S.from==='night'?'đã chết':'đã bị loại'}.”`:S.from==='night'?'“Đêm qua bình yên, không ai chết.”':'“Hôm nay không ai bị treo.”'}</p>${d.length?`<p class="soft">Vai thật: ${d.map(i=>esc(nm(i))+' là '+R[S.roles[i]].n).join(', ')}. Có công bố hay không tùy luật nhóm.</p>`:''}
+${h?`<p><b>Thợ Săn đã chết. Hỏi Thợ Săn muốn bắn ai:</b></p>${picks('shoot',null)}<button data-a="noshoot">Không bắn ai</button>`:`<button class="go" data-a="after">${win()?'Xem kết quả':S.from==='night'?'Bắt đầu tranh luận':'Vào đêm '+(S.day+1)}</button>`}${tools()}`},
+day:()=>{const l=live(),mx=Math.max(0,...l.map(i=>S.votes[i]||0)),top=l.filter(i=>mx&&S.votes[i]===mx);return`<h2>Ngày ${S.day}: tìm Sói</h2><div id="t" role="timer"></div><div class="row"><button data-a="tm" id="tm"></button><button data-a="t1">Thêm 1 phút</button></div><p><b>Đếm phiếu treo</b>, còn ${l.length} người sống</p>
+<div>${l.map(i=>`<div class="vote"><span>${i+1}. ${esc(nm(i))}</span><div class="step"><button data-a="v-" data-i="${i}" aria-label="Bớt phiếu ${esc(nm(i))}">−</button><b>${S.votes[i]||0}</b><button data-a="v+" data-i="${i}" aria-label="Thêm phiếu ${esc(nm(i))}">+</button></div></div>`).join('')}</div>
+<button class="go" data-a="hang">${top.length===1?'Treo '+esc(nm(top[0])):top.length?'Hòa phiếu, không treo ai':'Không treo ai'}</button>${tools()}`},
+over:()=>`<h2>${win()==='wolf'?'Bầy Sói chiếm làng':'Dân làng đã sạch bóng Sói'}</h2><div class="role">${R[win()].i}<span class="big" style="font-size:40px">Phe ${win()==='wolf'?'Sói':'Dân'} thắng</span></div><ul>${S.roles.map((r,i)=>`<li>${i+1}. ${esc(nm(i))}: <b>${R[r].n}</b>, ${S.alive[i]?'sống sót':'đã chết'}</li>`).join('')}</ul><button class="go" data-a="again">Ván mới, giữ nguyên nhóm</button><button data-a="setup">Đổi số người và vai</button><button data-a="undo">Hoàn tác</button>`};
+const tick=()=>{const e=$('#t');if(!e)return;e.textContent=T.left?Math.floor(T.left/60)+':'+String(T.left%60).padStart(2,'0'):'Hết giờ';$('#tm').textContent=T.run?'Tạm dừng':'Chạy giờ';$('#tm').disabled=!T.left};
+let lastV='';
+const draw=()=>{const k=[S.v,S.step,S.day,S.pi].join(),open=$('#dl')?.open&&k===lastV,id=document.activeElement?.id;document.documentElement.classList.toggle('day',S.v==='day'||S.v==='dead'||(S.v==='over'&&win()==='folk'));document.body.className=S.v==='home'?'':'play';
+ $('#m').innerHTML=V[S.v]();if(open)$('#dl').open=true;tick();if(k!==lastV)scrollTo(0,0);else if(id)document.getElementById(id)?.focus({preventScroll:true});lastV=k;save()};
+const kill=i=>{S.alive[i]=0;S.dead.push(i);if(S.roles[i]==='hunter')S.hq=1};
+const night=()=>{Object.assign(S,{v:'night',step:0,day:S.day+1,lg:S.ng,ng:null,nw:null,ns:null,sv:0,np:null})};
+const newRoom=()=>{const seed=crypto.getRandomValues(new Uint16Array(1))[0]%16384;S.code=mk(seed,S.n,S.w,S.f);S.roles=rd(S.code).roles;S.alive=S.roles.map(()=>1);Object.assign(S,{v:'lobby',day:0,ng:null,lg:null,uh:0,up:0,dead:[],hq:0,votes:{}});H=[]};
+const clamp=()=>{S.n=Math.max(5,Math.min(20,S.n));S.w=Math.max(1,Math.min(maxW(),S.w));S.min=Math.max(1,Math.min(10,S.min))};
+const G='ng nw ns np heal next shoot noshoot after v+ v- hang begin'.split(' ');
+const D={home:()=>S.v='home',setup:()=>S.v='setup',lobby:()=>S.v='lobby',
+join:()=>{msg='';S.v=S.me?'me':'join';S.open=0},
+inc:b=>{S[b.k]++;clamp()},dec:b=>{S[b.k]--;clamp()},tog:b=>{S.f[b.k]=S.f[b.k]?0:1;clamp()},
+create:newRoom,again:newRoom,pass:()=>Object.assign(S,{v:'pass',pi:0,open:0}),open:()=>S.open=1,
+passnext:()=>{S.open=0;if(++S.pi>=S.n)S.v='lobby'},
+enter:()=>{S.jc=$('#jc').value.trim().toUpperCase();S.js=$('#js').value.trim();const g=rd(S.jc),s=+S.js;msg=!g?'Mã phòng chưa đúng. Kiểm tra lại từng ký tự với quản trò.':!(Number.isInteger(s)&&s>=1&&s<=g.n)?'Số ghế phải từ 1 đến '+g.n+'.':'';if(!msg){S.me={code:S.jc,seat:s-1};S.jc=S.js='';S.v='me';S.open=0}},
+flip:()=>S.open=S.open?0:1,leave:()=>{S.me=null;S.open=0;S.v='join';msg=''},
+begin:()=>{S.day=0;night()},
+ng:b=>S.ng=S.ng===+b.i?null:+b.i,nw:b=>{S.nw=S.nw===+b.i?null:+b.i;S.sv=0},ns:b=>S.ns=+b.i,np:b=>S.np=S.np===+b.i?null:+b.i,heal:()=>S.sv=S.sv?0:1,
+next:()=>{if(S.step<steps().length-1){S.step++;return}S.dead=[];S.hq=0;if(S.sv)S.uh=1;if(S.np!=null)S.up=1;const d=new Set;if(S.nw!=null&&S.nw!==S.ng&&!S.sv)d.add(S.nw);if(S.np!=null)d.add(S.np);[...d].sort((a,b)=>a-b).forEach(kill);S.from='night';S.v='dead'},
+shoot:b=>{S.hq=0;kill(+b.i)},noshoot:()=>S.hq=0,
+after:()=>{if(win())S.v='over';else if(S.from==='night'){S.v='day';S.votes={};T={left:S.min*60,run:0}}else night()},
+'v+':b=>{const t=live().reduce((a,i)=>a+(S.votes[i]||0),0);if(t<live().length)S.votes[b.i]=(S.votes[b.i]||0)+1},'v-':b=>S.votes[b.i]=Math.max(0,(S.votes[b.i]||0)-1),
+hang:()=>{const l=live(),mx=Math.max(...l.map(i=>S.votes[i]||0)),top=l.filter(i=>mx&&S.votes[i]===mx);S.dead=[];S.hq=0;if(top.length===1)kill(top[0]);S.from='day';S.v='dead';T.run=0},
+undo:()=>{if(H.length)S=JSON.parse(H.pop())}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+ if(a==='copy'){navigator.clipboard.writeText('Mã phòng Ma Sói: '+S.code).then(()=>b.textContent='Đã chép',()=>b.textContent='Không chép được, đọc mã cho mọi người');return}
+ if(a==='quit'){if(b.dataset.y){S.v='home';H=[];T.run=0;draw()}else{b.dataset.y=1;b.textContent='Chạm lần nữa để bỏ'}return}
+ if(a==='tm'||a==='t1'){if(a==='tm')T.run=!T.run;else T.left+=60;tick();return}
+ if(G.includes(a)){H.push(JSON.stringify(S));if(H.length>60)H.shift()}
+ D[a](b.dataset);draw()});
+document.addEventListener('input',e=>{const i=e.target.dataset?.nm;if(i!=null){S.names[i]=e.target.value;save()}else if(e.target.id==='jc')S.jc=e.target.value;else if(e.target.id==='js')S.js=e.target.value});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='jc'||e.target.id==='js'))$('[data-a=enter]').click()});
+iv=setInterval(()=>{if(T.run&&T.left){T.left--;if(!T.left)T.run=0;tick()}},1000);
+const start=d=>{const x=d?.S?d:read(K);if(x?.S?.v&&V[x.S.v]){S={...fresh(),...x.S,open:0};H=x.H||[]}if(d?.T)T=d.T;else T.left=S.min*60;try{draw()}catch(e){S=fresh();H=[];draw()}};
+window.claude?.hot?.snapshot(()=>({S,H,T}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
